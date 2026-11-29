@@ -117,12 +117,22 @@ print(var_result.summary())
 
 # Granger causality
 # grangercausalitytests(data[[X, Y]]) tests: does Y Granger-cause X?
+#
+# Compatibility note: statsmodels 0.15 removed the `verbose` argument
+# (the function no longer prints anything). Older versions (<= 0.14) still
+# accept it and print a full report per test unless verbose=False is passed.
+# We pass it only where it exists, so the script runs quietly on both.
+import inspect
+gc_kwargs = ({'verbose': False}
+             if 'verbose' in inspect.signature(grangercausalitytests).parameters
+             else {})
+
 print("\nGranger Causality (lag = 1):")
 for x_var in var_data.columns:
     for y_var in var_data.columns:
         if x_var == y_var: continue
         gc = grangercausalitytests(var_data[[x_var, y_var]],
-                                   maxlag=optimal_lag, verbose=False)
+                                   maxlag=optimal_lag, **gc_kwargs)
         f_stat, p_val, _, _ = gc[optimal_lag][0]['ssr_ftest']
         sig = "***" if p_val < 0.01 else ("**" if p_val < 0.05 else "")
         print(f"  {y_var:>12s} -> {x_var:<12s}  F = {float(f_stat):7.2f}  p = {float(p_val):.4f} {sig}")
